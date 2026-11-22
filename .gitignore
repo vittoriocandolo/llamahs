@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.coverage
+logs/
+profiles/*
+!profiles/*.example
+workspace/*
+!workspace/*.md
