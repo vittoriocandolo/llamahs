@@ -1,6 +1,7 @@
-# Dependabot's pull requests of patch and minor releases merge themselves: auto-merge is turned on for each, so it is
-# squashed into main once the checks main requires have passed, and one that fails waits. A major release (of any
-# dependency in a group), or an update whose kind is not known, waits to be read.
+# Dependabot's pull requests of patch and minor releases, and of a new build of the same version of the Docker base
+# image, merge themselves: auto-merge is turned on for each, so it is squashed into main once the checks main requires
+# have passed, and one that fails waits. A major release (of any dependency in a group), or any other update whose kind
+# is not known, waits to be read.
 name: Dependabot
 
 on:
@@ -28,7 +29,10 @@ jobs:
     steps:
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      - if: contains(fromJSON(env.MERGED), steps.metadata.outputs.update-type)
+      - if: >-
+          contains(fromJSON(env.MERGED), steps.metadata.outputs.update-type) ||
+          (steps.metadata.outputs.package-ecosystem == 'docker' && steps.metadata.outputs.new-version != '' &&
+          steps.metadata.outputs.new-version == steps.metadata.outputs.previous-version)
         run: gh pr merge --auto --squash "$PR"
         env:
           GH_TOKEN: ${{ github.token }}
