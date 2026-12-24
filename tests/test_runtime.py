@@ -64,7 +64,7 @@ def test_a_profile_is_a_command_line_and_nothing_less(tmp_path: Path) -> None:
 )
 def test_the_server_is_reached_on_this_machine_at_its_port(command: str, port: str) -> None:
     """Find the command's --port, in either form, or the default one."""
-    assert runtime.base_url(command) == f"http://127.0.0.1:{port}/v1"
+    assert runtime.base_url(command) == f"http://127.0.0.1:{port}"
 
 
 def test_the_container_runs_as_the_caller_except_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -332,12 +332,12 @@ def test_a_server_that_exits_or_never_answers_is_given_up_on(
     """Fail at once, naming the log, if the server exits; fail at the deadline if it never answers."""
     log = tmp_path / "server.log"
     with pytest.raises(RuntimeError, match="exited before becoming ready"):
-        runtime.wait_ready(Proc(exited=True), "http://127.0.0.1:9/v1", log)  # type: ignore[arg-type]
+        runtime.wait_ready(Proc(exited=True), "http://127.0.0.1:9", log)  # type: ignore[arg-type]
     clock = iter([0.0, 0.0, 10**6])
     monkeypatch.setattr(time, "monotonic", lambda: next(clock))
     monkeypatch.setattr(time, "sleep", lambda _: None)
     with pytest.raises(TimeoutError, match=str(log).replace("\\", "\\\\")):
-        runtime.wait_ready(Proc(), "http://127.0.0.1:9/v1", log)  # type: ignore[arg-type]
+        runtime.wait_ready(Proc(), "http://127.0.0.1:9", log)  # type: ignore[arg-type]
 
 
 def test_an_answer_outside_success_is_not_ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -367,7 +367,7 @@ def test_an_answer_outside_success_is_not_ready(tmp_path: Path, monkeypatch: pyt
     pauses: list[float] = []
     monkeypatch.setattr(time, "sleep", pauses.append)
     with pytest.raises(TimeoutError):
-        runtime.wait_ready(Proc(), "http://127.0.0.1:9/v1", tmp_path / "log")  # type: ignore[arg-type]
+        runtime.wait_ready(Proc(), "http://127.0.0.1:9", tmp_path / "log")  # type: ignore[arg-type]
     assert len(pauses) == len(["redirect", "refused"])
 
 
@@ -420,4 +420,4 @@ def test_a_dropped_connection_while_starting_is_waited_through(
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(time, "sleep", lambda _: None)
-    runtime.wait_ready(Proc(), "http://127.0.0.1:9/v1", tmp_path / "log")  # type: ignore[arg-type]
+    runtime.wait_ready(Proc(), "http://127.0.0.1:9", tmp_path / "log")  # type: ignore[arg-type]
