@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import subprocess
 import sys
@@ -52,9 +53,9 @@ class Session(NamedTuple):
 
 
 # What a request to the server can fail with: no answer or a refusal (OSError, which urllib's errors and timeouts are),
-# an error status (RuntimeError, as request_json raises it), or an answer that is not what was asked for (ValueError,
-# which a JSON decoding error is too, or TypeError, for an answer of the wrong shape).
-REQUEST_FAILURES = (OSError, RuntimeError, ValueError, TypeError)
+# an answer cut short (HTTPException), an error status (RuntimeError, as request_json raises it), or an answer that is
+# not what was asked for (ValueError, which a JSON decoding error is too, or TypeError, for one of the wrong shape).
+REQUEST_FAILURES = (OSError, http.client.HTTPException, RuntimeError, ValueError, TypeError)
 
 
 def request_json(url: str, payload: object = None, timeout: float = REQUEST_TIMEOUT_SEC) -> object:

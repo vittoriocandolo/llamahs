@@ -345,22 +345,25 @@ def test_a_failed_turn_is_dropped_and_the_session_goes_on(
     typed: list[str],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Drop a turn whose request fails or whose answer is malformed, and answer the next one."""
+    """Drop a turn whose request fails or whose answer is cut short or malformed, and answer the next one."""
     assert container.files == {}
     replay(
         server,
         [
             (500, {"error": "busy"}),
+            (0, answer("cut")),
             (200, answer(None, [{"function": {"name": "bash_exec"}}])),
             (200, answer("")),
         ],
     )
-    typed.extend(["first", "second", "third"])
+    typed.extend(["first", "second", "third", "fourth"])
     main.repl(ROOT, server.url, "m")
     out = capsys.readouterr().out
-    assert out.count("request failed, nothing kept from this turn") == len(["error status", "malformed call"])
+    assert out.count("request failed, nothing kept from this turn") == len(
+        ["error status", "cut short", "malformed call"]
+    )
     assert "assistant> (no response)" in out
-    assert last_chat(server)["messages"] == [{"role": "user", "content": "third"}]  # failed turns left nothing
+    assert last_chat(server)["messages"] == [{"role": "user", "content": "fourth"}]  # failed turns left nothing
 
 
 def test_compact_on_request_and_leaving_on_ctrl_c(
