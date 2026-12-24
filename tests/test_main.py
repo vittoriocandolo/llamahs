@@ -192,9 +192,15 @@ def test_a_conversation_starts_from_its_compacted_context(container: Container) 
     assert main.seed_messages() == [{"role": "assistant", "content": main.context_note()}]
 
 
-def test_compaction_waits_for_the_contexts_end_unless_asked(
+@pytest.mark.parametrize(
+    ("n_ctx", "full"),
+    [(100_000, 100_000 - OUTPUT_MAX_TOKENS - SUMMARY_MAX_TOKENS), (8192, 4096)],  # room for both, or half
+)
+def test_compaction_waits_for_the_contexts_end(
     server: Server,
     container: Container,
+    n_ctx: int,
+    full: int,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Keep the conversation while it fits, and compact it once the next answer and summary would not."""
@@ -202,10 +208,9 @@ def test_compaction_waits_for_the_contexts_end_unless_asked(
     talk: list[main.Message] = [{"role": "user", "content": "hi"}]
     assert main.maybe_compact_history(session(server.url), [], None) == []
     assert "nothing to compact" in capsys.readouterr().out
-    room = OUTPUT_MAX_TOKENS + SUMMARY_MAX_TOKENS
-    assert main.maybe_compact_history(session(server.url, room + 1000), talk, 999) is talk
+    assert main.maybe_compact_history(session(server.url, n_ctx), talk, full - 1) is talk
     assert main.maybe_compact_history(session(server.url, None), talk, 1) is talk
-    assert main.maybe_compact_history(session(server.url, room + 1000), talk, 1000) == [
+    assert main.maybe_compact_history(session(server.url, n_ctx), talk, full) == [
         {"role": "assistant", "content": main.context_note()},
     ]
     assert container.files[SESSION_CONTEXT_PATH] == "# Context\n\nwork in progress\n"

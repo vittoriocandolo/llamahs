@@ -234,17 +234,20 @@ def maybe_compact_history(
 ) -> list[Message]:
     """Compact the conversation once it nears the context's end, or when asked; return what the conversation is now.
 
-    The context must keep room for the next answer and for the summary itself. A compaction that fails leaves the
-    conversation as it was.
+    The context must keep room for the next answer and for the summary itself; one too small for both at their longest
+    is compacted once it is half full. A compaction that fails leaves the conversation as it was.
     """
     if not messages:
         print("[nothing to compact]")
         return messages
     if used_tokens is None and not force:
         used_tokens = prompt_tokens(session.url, messages)
-    room = OUTPUT_MAX_TOKENS + SUMMARY_MAX_TOKENS
-    if not force and (session.n_ctx is None or used_tokens is None or used_tokens + room < session.n_ctx):
-        return messages
+    if not force:
+        if session.n_ctx is None or used_tokens is None:
+            return messages
+        room = min(OUTPUT_MAX_TOKENS + SUMMARY_MAX_TOKENS, session.n_ctx // 2)
+        if used_tokens + room < session.n_ctx:
+            return messages
     try:
         write_container_text(SESSION_CONTEXT_PATH, summarize_history(session, messages).rstrip() + "\n")
     except (*REQUEST_FAILURES, KeyError, IndexError, subprocess.SubprocessError) as exc:
