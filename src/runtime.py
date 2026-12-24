@@ -100,7 +100,7 @@ def docker_path() -> str:
 
 
 def docker(*args: str, **options: Unpack[RunOptions]) -> subprocess.CompletedProcess[str]:
-    """Run a Docker command, as text, checked unless `check` is False; FileNotFoundError if Docker is not installed.
+    """Run a Docker command, as UTF-8 text, checked unless `check` is False; FileNotFoundError without Docker.
 
     Its standard input is its `input`, or nothing: never the terminal's, which the harness reads itself.
     """
@@ -108,7 +108,7 @@ def docker(*args: str, **options: Unpack[RunOptions]) -> subprocess.CompletedPro
     return subprocess.run(
         [docker_path(), *args],
         check=options.get("check", True),
-        text=True,
+        encoding="utf-8",
         capture_output=options.get("capture_output", False),
         input=given,
         stdin=subprocess.DEVNULL if given is None else None,

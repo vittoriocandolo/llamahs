@@ -104,7 +104,7 @@ def test_docker_is_found_on_path_or_said_to_be_missing(monkeypatch: pytest.Monke
         ["/usr/bin/docker", "ps"],
         {
             "check": True,
-            "text": True,
+            "encoding": "utf-8",
             "capture_output": False,
             "input": None,
             "stdin": subprocess.DEVNULL,
@@ -115,7 +115,7 @@ def test_docker_is_found_on_path_or_said_to_be_missing(monkeypatch: pytest.Monke
     )
     assert seen[1][1] | {} == {
         "check": False,
-        "text": True,
+        "encoding": "utf-8",
         "capture_output": True,
         "input": "x",
         "stdin": None,
