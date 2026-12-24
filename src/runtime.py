@@ -56,10 +56,10 @@ def load_command(root: Path, name: str) -> str:
 
 
 def base_url(command: str) -> str:
-    """Return the server's API address: on this machine, at the command's --port, or the default one."""
+    """Return the server's address: on this machine, at the command's --port, or the default one."""
     match = re.search(r"(?:^|\s)--port(?:=|\s+)(\d+)(?:\s|$)", command)
     port = match.group(1) if match is not None else str(DEFAULT_PORT)
-    return f"http://127.0.0.1:{port}/v1"
+    return f"http://127.0.0.1:{port}"
 
 
 def container_user() -> str | None:
@@ -322,7 +322,7 @@ def launch(command: str, log: IO[str]) -> subprocess.Popen[str]:
 def wait_ready(proc: subprocess.Popen[str], url: str, log_path: Path) -> None:
     """Wait until the server answers, or give up if it exits or does not answer in time."""
     deadline = time.monotonic() + READY_TIMEOUT_SEC
-    models_url = f"{url}/models"
+    models_url = f"{url}/v1/models"
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             msg = f"llama-server exited before becoming ready; see {log_path}"

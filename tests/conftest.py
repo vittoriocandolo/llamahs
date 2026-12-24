@@ -59,7 +59,7 @@ class Server:
     def __init__(self, httpd: ThreadingHTTPServer) -> None:
         """Serve on the given server."""
         self.httpd = httpd
-        self.url = f"http://127.0.0.1:{httpd.server_address[1]}/v1"
+        self.url = f"http://127.0.0.1:{httpd.server_address[1]}"
 
     def answers(self, handler: Handler) -> None:
         """Answer every request with `handler(path, body)`: a status and a JSON payload (or raw bytes)."""

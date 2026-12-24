@@ -45,9 +45,9 @@ def call(command: str, ident: str = "c1") -> dict[str, object]:
 def test_requests_send_json_and_read_json(server: Server) -> None:
     """GET without a body, POST JSON, and turn an error status into its body's message."""
     server.answers(lambda path, body: (200, {"path": path, "body": body}))
-    assert main.request_json(f"{server.url}/models") == {"path": "/v1/models", "body": None}
+    assert main.request_json(f"{server.url}/v1/models") == {"path": "/v1/models", "body": None}
     assert main.request_json(f"{server.url}/tokenize", {"content": "hi"}) == {
-        "path": "/v1/tokenize",
+        "path": "/tokenize",
         "body": {"content": "hi"},
     }
     assert [method for method, _, _ in server.seen] == ["GET", "POST"]
@@ -85,6 +85,7 @@ def test_the_model_is_named_by_the_server_or_by_default(server: Server, payload:
     """Take the first model the server lists, its own id, or the default."""
     server.answers(lambda _path, _body: (200, payload))
     assert main.model_id(server.url) == model
+    assert [path for _, path, _ in server.seen] == ["/v1/models"]
 
 
 def test_the_context_size_comes_from_the_properties_or_the_slots(server: Server) -> None:
@@ -92,18 +93,18 @@ def test_the_context_size_comes_from_the_properties_or_the_slots(server: Server)
     replies: dict[str, tuple[int, object]] = {}
     server.answers(lambda path, _body: replies.get(path, (404, {})))
     props, slot = 4096, 2048
-    replies["/v1/props"] = (200, {"default_generation_settings": {"n_ctx": props}})
+    replies["/props"] = (200, {"default_generation_settings": {"n_ctx": props}})
     assert main.context_limit(server.url) == props
-    replies["/v1/props"] = (200, {"default_generation_settings": {"n_ctx": 0}})
-    replies["/v1/slots"] = (200, ["x", {"n_ctx": "bad"}, {"n_ctx": slot}])
+    replies["/props"] = (200, {"default_generation_settings": {"n_ctx": 0}})
+    replies["/slots"] = (200, ["x", {"n_ctx": "bad"}, {"n_ctx": slot}])
     assert main.context_limit(server.url) == slot
-    replies["/v1/props"] = (500, {})
-    replies["/v1/slots"] = (200, [{"n_ctx": None}])
+    replies["/props"] = (500, {})
+    replies["/slots"] = (200, [{"n_ctx": None}])
     assert main.context_limit(server.url) is None
-    replies["/v1/props"] = (200, {"default_generation_settings": None})
-    replies["/v1/slots"] = (200, {"not": "a list"})
+    replies["/props"] = (200, {"default_generation_settings": None})
+    replies["/slots"] = (200, {"not": "a list"})
     assert main.context_limit(server.url) is None
-    replies["/v1/slots"] = (500, {})
+    replies["/slots"] = (500, {})
     assert main.context_limit(server.url) is None
 
 
@@ -131,16 +132,16 @@ def test_the_prompt_is_counted_with_the_tools_description(server: Server) -> Non
     replies: dict[str, tuple[int, object]] = {}
     server.answers(lambda path, _body: replies.get(path, (404, {})))
     tokens = [1, 2, 3]
-    replies["/v1/apply-template"] = (200, {"prompt": "hello"})
-    replies["/v1/tokenize"] = (200, {"tokens": tokens})
+    replies["/apply-template"] = (200, {"prompt": "hello"})
+    replies["/tokenize"] = (200, {"tokens": tokens})
     assert main.prompt_tokens(server.url, []) == 2 * len(tokens)  # the conversation, then the tool's description
-    replies["/v1/tokenize"] = (200, {"tokens": "x"})
+    replies["/tokenize"] = (200, {"tokens": "x"})
     assert main.prompt_tokens(server.url, []) is None
-    replies["/v1/apply-template"] = (200, {"prompt": 5})
+    replies["/apply-template"] = (200, {"prompt": 5})
     assert main.prompt_tokens(server.url, []) is None
-    replies["/v1/apply-template"] = (500, {})
+    replies["/apply-template"] = (500, {})
     assert main.prompt_tokens(server.url, []) is None
-    replies["/v1/tokenize"] = (500, {})
+    replies["/tokenize"] = (500, {})
     assert main.token_count(server.url, "x") is None
 
 

@@ -92,7 +92,7 @@ def text_of(value: object) -> str:
 
 def model_id(url: str) -> str:
     """Return the name of the model the server runs, or the default if it does not say."""
-    payload = request_json(f"{url}/models", timeout=SERVER_QUERY_TIMEOUT_SEC)
+    payload = request_json(f"{url}/v1/models", timeout=SERVER_QUERY_TIMEOUT_SEC)
     data = payload.get("data") if isinstance(payload, dict) else payload
     if isinstance(data, list) and data and isinstance(data[0], dict):
         value = data[0].get("id")
@@ -108,7 +108,7 @@ def model_id(url: str) -> str:
 def chat(url: str, model: str, messages: list[Message]) -> object:
     """Ask the model for its next message, with the tool it may call."""
     return request_json(
-        f"{url}/chat/completions",
+        f"{url}/v1/chat/completions",
         {
             "model": model,
             "messages": messages,
@@ -185,7 +185,7 @@ def summarize_history(session: Session, messages: list[Message]) -> str:
     template = compact_prompt_path(session.root).read_text(encoding="utf-8")
     prompt = template.format(context_path=SESSION_CONTEXT_PATH, prior_block=prior_block)
     response = request_json(
-        f"{session.url}/chat/completions",
+        f"{session.url}/v1/chat/completions",
         {
             "model": session.model,
             "messages": [*messages, {"role": "user", "content": prompt}],
