@@ -29,13 +29,13 @@ class Answers(BaseHTTPRequestHandler):
     """Answer each request with what the test's handler returns for its path and its JSON body."""
 
     def answer(self, body: object) -> None:
-        """Answer a request with the handler's status and JSON."""
+        """Answer a request with the handler's status and JSON; status 0 is a 200 cut off before its last byte."""
         Script.seen.append((self.command, self.path, body))
         status, payload = Script.handler(self.path, body)
         data = payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
-        self.send_response(status)
+        self.send_response(status or 200)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(len(data) + (status == 0)))
         self.end_headers()
         self.wfile.write(data)
 
