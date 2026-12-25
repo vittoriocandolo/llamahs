@@ -56,3 +56,13 @@ uv run --group fuzz python fuzz/output.py -max_total_time=120
   these needs a reason in its pull request.
 - **Defaults live in `src/settings.py`**, each with what it is for.
 - **Every behaviour has a test**, and coverage stays at every line and every branch.
+
+## Commits and pull requests
+
+Write commit subjects in the imperative, such as "Refuse a tool call that is not JSON", with a body that explains why.
+Keep a pull request to one change, with its tests and documentation.
+
+## Licence
+
+llamahs is licensed under the [MIT License](LICENSE). By contributing, you agree to license your contribution under the
+same terms.
