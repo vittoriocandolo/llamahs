@@ -20,20 +20,6 @@ A command the model runs is stopped inside the container once it outlives its ti
 Of its output the model reads the first and the last 4 KB of each stream, told how much was left out between them. A
 request to the server that fails ends only that turn: the conversation goes back to before it, and the session goes on.
 
-## Development
-
-The harness uses the standard library only. The checks run with [uv](https://docs.astral.sh/uv/):
-
-```
-uv run ruff check
-uv run ruff format --check
-uv run mypy
-uv run coverage run -m pytest
-uv run coverage report
-```
-
-The tests stand in for Docker and `llama-server`, so they need neither.
-
 ## Contributing
 
 Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug, set up, test and propose a
