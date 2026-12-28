@@ -14,7 +14,7 @@ import time
 import urllib.error
 import urllib.request
 from http.client import RemoteDisconnected
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Self, override
 
 import pytest
 
@@ -268,30 +268,34 @@ def test_the_server_runs_in_a_login_shell_or_cmd(tmp_path: Path, monkeypatch: py
     assert started[1][1]["shell"] is True
 
 
-class Proc:
-    """A server process that has exited or not, and stops when told, or only when killed."""
+class Proc(subprocess.Popen[str]):
+    """A server process that runs nothing: it has exited or not, and stops when told, or only when killed."""
 
     def __init__(self, *, exited: bool = False, stubborn: bool = False) -> None:
         """Start running, or already exited."""
         self.exited, self.stubborn = exited, stubborn
         self.signals: list[str] = []
 
+    @override
     def poll(self) -> int | None:
         """Return 0 once it has exited, else None."""
         return 0 if self.exited else None
 
+    @override
     def terminate(self) -> None:
         """Ask it to stop."""
         self.signals.append("terminate")
 
+    @override
     def kill(self) -> None:
         """Kill it."""
         self.signals.append("kill")
         self.exited = True
 
-    def wait(self, timeout: float) -> int:
+    @override
+    def wait(self, timeout: float | None = None) -> int:
         """Wait for it, which a stubborn process makes time out until it is killed."""
-        if self.stubborn and not self.exited:
+        if timeout is not None and self.stubborn and not self.exited:
             raise subprocess.TimeoutExpired(cmd=["llama-server"], timeout=timeout)
         self.exited = True
         return 0
@@ -300,13 +304,13 @@ class Proc:
 def test_the_server_is_stopped_and_killed_if_it_will_not_stop() -> None:
     """Leave an exited server alone, stop a running one, and kill one that will not stop."""
     done = Proc(exited=True)
-    runtime.stop_server(done)  # type: ignore[arg-type]
+    runtime.stop_server(done)
     assert done.signals == []
     polite = Proc()
-    runtime.stop_server(polite)  # type: ignore[arg-type]
+    runtime.stop_server(polite)
     assert polite.signals == ["terminate"]
     stubborn = Proc(stubborn=True)
-    runtime.stop_server(stubborn)  # type: ignore[arg-type]
+    runtime.stop_server(stubborn)
     assert stubborn.signals == ["terminate", "kill"]
 
 
@@ -320,7 +324,7 @@ def test_the_server_is_waited_for_until_it_answers(
     server.answers(lambda _path, _body: next(answers))
     pauses: list[float] = []
     monkeypatch.setattr(time, "sleep", pauses.append)
-    runtime.wait_ready(Proc(), server.url, tmp_path / "log")  # type: ignore[arg-type]
+    runtime.wait_ready(Proc(), server.url, tmp_path / "log")
     assert len(pauses) == 1
     assert [path for _, path, _ in server.seen] == ["/v1/models", "/v1/models"]
 
@@ -332,12 +336,12 @@ def test_a_server_that_exits_or_never_answers_is_given_up_on(
     """Fail at once, naming the log, if the server exits; fail at the deadline if it never answers."""
     log = tmp_path / "server.log"
     with pytest.raises(RuntimeError, match="exited before becoming ready"):
-        runtime.wait_ready(Proc(exited=True), "http://127.0.0.1:9", log)  # type: ignore[arg-type]
+        runtime.wait_ready(Proc(exited=True), "http://127.0.0.1:9", log)
     clock = iter([0.0, 0.0, 10**6])
     monkeypatch.setattr(time, "monotonic", lambda: next(clock))
     monkeypatch.setattr(time, "sleep", lambda _: None)
     with pytest.raises(TimeoutError, match=str(log).replace("\\", "\\\\")):
-        runtime.wait_ready(Proc(), "http://127.0.0.1:9", log)  # type: ignore[arg-type]
+        runtime.wait_ready(Proc(), "http://127.0.0.1:9", log)
 
 
 def test_an_answer_outside_success_is_not_ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -367,7 +371,7 @@ def test_an_answer_outside_success_is_not_ready(tmp_path: Path, monkeypatch: pyt
     pauses: list[float] = []
     monkeypatch.setattr(time, "sleep", pauses.append)
     with pytest.raises(TimeoutError):
-        runtime.wait_ready(Proc(), "http://127.0.0.1:9", tmp_path / "log")  # type: ignore[arg-type]
+        runtime.wait_ready(Proc(), "http://127.0.0.1:9", tmp_path / "log")
     assert len(pauses) == len(["redirect", "refused"])
 
 
@@ -420,4 +424,4 @@ def test_a_dropped_connection_while_starting_is_waited_through(
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(time, "sleep", lambda _: None)
-    runtime.wait_ready(Proc(), "http://127.0.0.1:9", tmp_path / "log")  # type: ignore[arg-type]
+    runtime.wait_ready(Proc(), "http://127.0.0.1:9", tmp_path / "log")
